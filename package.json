@@ -1,0 +1,26 @@
+{
+  "name": "rust-bot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "node scripts/build-extension.ts",
+    "start": "node --env-file-if-exists=.env src/bot/index.ts",
+    "sample": "node --env-file-if-exists=.env scripts/send-sample.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.ts",
+    "test:browser": "npm run build && node test/browser.ts"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.3.10",
+    "@types/node": "22.20.8",
+    "@types/ws": "8.18.2",
+    "esbuild": "0.28.2",
+    "puppeteer-core": "26.3.0",
+    "typescript": "7.1.2",
+    "ws": "8.23.4"
+  }
+}

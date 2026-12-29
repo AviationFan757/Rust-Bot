@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Rust Bot Relay",
+  "version": "0.1.0",
+  "description": "Passes live data from the Rust+ web app to your own Discord bot. Read-only.",
+  "minimum_chrome_version": "120",
+  "permissions": ["storage"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_popup": "popup.html", "default_title": "Rust Bot Relay" },
+  "content_scripts": [
+    { "matches": ["https://app.playrust.com/*"], "js": ["bridge.js"], "run_at": "document_start" },
+    { "matches": ["https://app.playrust.com/*"], "js": ["hook.js"], "run_at": "document_start", "world": "MAIN" }
+  ]
+}

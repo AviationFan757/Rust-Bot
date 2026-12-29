@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Rust bot status</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { max-width: 720px; margin: 32px auto; padding: 0 16px; font: 16px/1.5 system-ui, sans-serif; }
+  h1 { font-size: 24px; margin-bottom: 0; } h2 { font-size: 18px; margin: 24px 0 4px; }
+  ul { margin: 0; padding-left: 20px; } input, button { font: inherit; padding: 6px 10px; }
+  li { overflow-wrap: anywhere; }
+</style>
+<form id="login"><label>Relay key <input id="key" type="password" autocomplete="off"></label> <button>Show status</button></form>
+<main id="main" hidden>
+  <h1 id="name"></h1>
+  <p id="status" role="status"></p>
+  <h2>Server</h2><ul id="server"></ul>
+  <h2>Team</h2><ul id="team"></ul>
+  <h2>Devices</h2><ul id="devices"></ul>
+  <h2>Team chat</h2><ul id="chat"></ul>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const list = (id, lines, empty) => $(id).replaceChildren(...(lines.length ? lines : [empty]).map((text) => {
+    const item = document.createElement("li"); item.textContent = text; return item;
+  }));
+  const clock = (hours) => {
+    const minutes = Math.floor(hours * 60);
+    return `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+  };
+  const deviceLine = ({ entityId, kind, state }) => {
+    const label = { switch: "Smart switch", alarm: "Smart alarm", storage: "Storage monitor" }[kind] ?? "Device";
+    let text = kind === "storage" ? `${state.items?.length ?? 0} item stacks` : kind === "alarm" ? (state.value ? "triggered" : "quiet") : (state.value ? "on" : "off");
+    if (state.protectionExpiry) text += `, upkeep until ${new Date(state.protectionExpiry * 1000).toLocaleString()}`;
+    return `${label} ${entityId}: ${text}`;
+  };
+  let key = sessionStorage.getItem("key");
+  async function refresh() {
+    if (!key) return;
+    let response;
+    try { response = await fetch("/api/state", { headers: { authorization: `Bearer ${key}` } }); }
+    catch { $("status").textContent = "Could not reach the bot."; return; }
+    if (response.status === 401) { key = null; sessionStorage.removeItem("key"); $("login").hidden = false; $("main").hidden = true; return; }
+    $("login").hidden = true; $("main").hidden = false;
+    const s = await response.json();
+    if (!s) { $("name").textContent = "No data yet"; $("status").textContent = "Open the Rust+ web app with the extension installed."; return; }
+    const i = s.info ?? {};
+    $("name").textContent = i.name ?? `Server ${s.serverId}`;
+    $("status").textContent = `${s.live ? "Live" : "Not live"}. Last heard from ${new Date(s.lastHeardAt).toLocaleTimeString()}.`;
+    list("server", [
+      s.info && `${i.players ?? 0} of ${i.maxPlayers ?? "?"} players, ${i.queuedPlayers ?? 0} in queue`,
+      s.info && `${i.map ?? "Map"}, size ${i.mapSize ?? "?"}`,
+      i.wipeTime && `Wiped ${new Date(i.wipeTime * 1000).toLocaleString()}`,
+      s.time?.time !== undefined && `In-game time ${clock(s.time.time)}`,
+    ].filter(Boolean), "Nothing received yet");
+    list("team", (s.team?.members ?? []).map((m) =>
+      `${m.name}${m.steamId === s.team.leaderSteamId ? " (leader)" : ""}: ${m.isOnline ? "online" : "offline"}, ${m.isAlive ? "alive" : "dead"}`), "Nothing received yet");
+    list("devices", Object.values(s.devices).map(deviceLine), "Nothing received yet");
+    list("chat", s.chat.slice(-10).map((m) => `${m.name}: ${m.message}`), "Nothing received yet");
+  }
+  $("login").addEventListener("submit", (event) => {
+    event.preventDefault(); key = $("key").value.trim(); sessionStorage.setItem("key", key); refresh();
+  });
+  refresh(); setInterval(refresh, 3000);
+</script>
+</html>

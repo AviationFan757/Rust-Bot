@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Rust Bot Relay</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { width: 280px; margin: 16px; font: 14px/1.4 system-ui, sans-serif; }
+  h1 { font-size: 16px; margin: 0 0 8px; }
+  label { display: block; margin-top: 12px; }
+  input { box-sizing: border-box; width: 100%; margin-top: 4px; padding: 6px; font: inherit; }
+  button { margin-top: 12px; padding: 6px 14px; font: inherit; }
+</style>
+<h1>Rust Bot Relay</h1>
+<p id="link" role="status"></p>
+<p id="seen"></p>
+<form id="form">
+  <label>Bot address <input id="botUrl" required></label>
+  <label>Relay key <input id="relayKey" type="password" autocomplete="off" required></label>
+  <button>Save</button>
+  <p id="note" role="status"></p>
+</form>
+<script type="module" src="popup.js"></script>
+</html>
